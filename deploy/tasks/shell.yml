@@ -1,7 +1,7 @@
 ---
 - name: Read the current Omarchy shell configuration
   ansible.builtin.slurp:
-    path: "{{ expected_home }}/.config/omarchy/shell.json"
+    path: "{{ target_home }}/.config/omarchy/shell.json"
   register: shell_config_source
 
 - name: Build the host-specific Omarchy shell configuration
@@ -38,7 +38,7 @@
     - name: Write host-specific shell configuration
       ansible.builtin.copy:
         content: "{{ shell_config_desired | to_nice_json(indent=2, ensure_ascii=false) }}\n"
-        dest: "{{ expected_home }}/.config/omarchy/shell.json"
+        dest: "{{ target_home }}/.config/omarchy/shell.json"
         mode: "0644"
       register: shell_config_copy
 
@@ -99,7 +99,7 @@
     - name: Restore the previous shell configuration
       ansible.builtin.copy:
         content: "{{ shell_config_original_text }}"
-        dest: "{{ expected_home }}/.config/omarchy/shell.json"
+        dest: "{{ target_home }}/.config/omarchy/shell.json"
         mode: "0644"
       when: shell_config_copy.changed | default(false)
 

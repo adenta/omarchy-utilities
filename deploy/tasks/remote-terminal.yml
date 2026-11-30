@@ -1,12 +1,16 @@
 ---
-- name: Confirm the intended Grace agent account
+- name: Derive target account home
+  ansible.builtin.set_fact:
+    target_home: "{{ ansible_facts['env']['HOME'] }}"
+
+- name: Confirm optional host identity guards
   ansible.builtin.assert:
     that:
-      - ansible_facts['hostname'] == expected_hostname
-      - ansible_facts['user_id'] == expected_user
-      - ansible_facts['user_uid'] | int == expected_uid
-      - ansible_facts['env']['HOME'] == expected_home
-      - ansible_facts['architecture'] == expected_architecture
+      - expected_hostname is not defined or ansible_facts['hostname'] == expected_hostname
+      - expected_user is not defined or ansible_facts['user_id'] == expected_user
+      - expected_uid is not defined or (ansible_facts['user_uid'] | int) == (expected_uid | int)
+      - expected_home is not defined or ansible_facts['env']['HOME'] == expected_home
+      - expected_architecture is not defined or ansible_facts['architecture'] == expected_architecture
     fail_msg: >-
       Refusing to deploy remote terminal files to
       {{ ansible_facts['user_id'] }}@{{ ansible_facts['hostname'] }}
@@ -21,13 +25,13 @@
 
 - name: Create Grace agent tmux configuration directory
   ansible.builtin.file:
-    path: "{{ expected_home }}/.config/tmux"
+    path: "{{ target_home }}/.config/tmux"
     state: directory
 
 - name: Install Grace agent remote terminal files
   ansible.builtin.copy:
     src: "{{ repo_root }}/examples/remote-codex-terminal/{{ item }}"
-    dest: "{{ expected_home }}/.config/tmux/{{ item }}"
+    dest: "{{ target_home }}/.config/tmux/{{ item }}"
     mode: "0644"
   loop:
     - codex.conf
@@ -36,14 +40,14 @@
 
 - name: Load remote terminal startup from the active login file
   ansible.builtin.lineinfile:
-    path: "{{ expected_home }}/.bash_profile"
+    path: "{{ target_home }}/.bash_profile"
     regexp: '^\[\[ -r "\$HOME/\.config/tmux/codex-startup\.bash" \]\] && source '
     line: '[[ -r "$HOME/.config/tmux/codex-startup.bash" ]] && source "$HOME/.config/tmux/codex-startup.bash"'
     create: true
 
 - name: Create Grace agent deployment state directory
   ansible.builtin.file:
-    path: "{{ expected_home }}/{{ deployment_state_rel }}"
+    path: "{{ target_home }}/{{ deployment_state_rel }}"
     state: directory
     mode: "0700"
   when: "'all' in ansible_run_tags"
@@ -64,7 +68,7 @@
           'managedBlocks': ['.bash_profile:remote-codex-terminal']
         } | to_nice_json(indent=2, ensure_ascii=false)
       }}
-    dest: "{{ expected_home }}/{{ deployment_state_rel }}/receipt.json"
+    dest: "{{ target_home }}/{{ deployment_state_rel }}/receipt.json"
     mode: "0600"
   when: "'all' in ansible_run_tags"
 
@@ -74,7 +78,7 @@
       Managed by omarchy-utilities Ansible deployment.
       Revision: {{ deployment_revision }}
       Existing tmux sessions are intentionally not restarted.
-    dest: "{{ expected_home }}/.config/tmux/SOURCE.remote-codex.md"
+    dest: "{{ target_home }}/.config/tmux/SOURCE.remote-codex.md"
     mode: "0644"
 
 - name: Verify the installed Grace terminal integration
@@ -82,14 +86,14 @@
   block:
     - name: Create private remote terminal validation directory
       ansible.builtin.file:
-        path: "{{ expected_home }}/{{ deployment_state_rel }}/validation"
+        path: "{{ target_home }}/{{ deployment_state_rel }}/validation"
         state: directory
         mode: "0700"
 
     - name: Stage remote terminal validation scripts
       ansible.builtin.copy:
         src: "{{ repo_root }}/tests/{{ item }}"
-        dest: "{{ expected_home }}/{{ deployment_state_rel }}/validation/{{ item }}"
+        dest: "{{ target_home }}/{{ deployment_state_rel }}/validation/{{ item }}"
         mode: "0600"
       loop:
         - remote-terminal.cjs
@@ -99,20 +103,20 @@
       ansible.builtin.command:
         argv:
           - node
-          - "{{ expected_home }}/{{ deployment_state_rel }}/validation/remote-terminal.cjs"
+          - "{{ target_home }}/{{ deployment_state_rel }}/validation/remote-terminal.cjs"
       changed_when: false
 
     - name: Test Grace scrolling and selection
       ansible.builtin.command:
         argv:
           - node
-          - "{{ expected_home }}/{{ deployment_state_rel }}/validation/remote-terminal-scroll.cjs"
+          - "{{ target_home }}/{{ deployment_state_rel }}/validation/remote-terminal-scroll.cjs"
           - local
-          - "{{ expected_home }}/.config/tmux/codex.conf"
+          - "{{ target_home }}/.config/tmux/codex.conf"
       changed_when: false
 
   always:
     - name: Remove remote terminal validation files
       ansible.builtin.file:
-        path: "{{ expected_home }}/{{ deployment_state_rel }}/validation"
+        path: "{{ target_home }}/{{ deployment_state_rel }}/validation"
         state: absent

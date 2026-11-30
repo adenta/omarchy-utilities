@@ -1,17 +1,22 @@
 ---
-- name: Confirm the intended desktop machine and account
+- name: Derive target desktop account facts
+  ansible.builtin.set_fact:
+    target_user: "{{ ansible_facts['user_id'] }}"
+    target_uid: "{{ ansible_facts['user_uid'] | int }}"
+    target_home: "{{ ansible_facts['env']['HOME'] }}"
+
+- name: Confirm optional host identity guards
   ansible.builtin.assert:
     that:
-      - ansible_facts['hostname'] == expected_hostname
-      - ansible_facts['user_id'] == expected_user
-      - ansible_facts['user_uid'] | int == expected_uid
-      - ansible_facts['env']['HOME'] == expected_home
-      - ansible_facts['architecture'] == expected_architecture
+      - expected_hostname is not defined or ansible_facts['hostname'] == expected_hostname
+      - expected_user is not defined or ansible_facts['user_id'] == expected_user
+      - expected_uid is not defined or (ansible_facts['user_uid'] | int) == (expected_uid | int)
+      - expected_home is not defined or ansible_facts['env']['HOME'] == expected_home
+      - expected_architecture is not defined or ansible_facts['architecture'] == expected_architecture
     fail_msg: >-
       Refusing to deploy to {{ ansible_facts['user_id'] }}@{{ ansible_facts['hostname'] }}
-      ({{ ansible_facts['env']['HOME'] }}, {{ ansible_facts['architecture'] }}); expected
-      {{ expected_user }}@{{ expected_hostname }} ({{ expected_home }},
-      {{ expected_architecture }}).
+      ({{ ansible_facts['env']['HOME'] }}, {{ ansible_facts['architecture'] }});
+      failed optional expected_* guard(s).
 
 - name: Check required desktop commands
   ansible.builtin.command:
@@ -23,7 +28,7 @@
 
 - name: Check the desktop user bus
   ansible.builtin.stat:
-    path: "/run/user/{{ expected_uid }}/bus"
+    path: "/run/user/{{ target_uid }}/bus"
   register: desktop_user_bus
 
 - name: Require a running desktop user manager
@@ -32,7 +37,7 @@
       - desktop_user_bus.stat.exists
       - desktop_user_bus.stat.issock | default(false)
     fail_msg: >-
-      The {{ expected_user }} desktop user bus is not available. Sign in to
+      The {{ target_user }} desktop user bus is not available. Sign in to
       the graphical session before deploying live Omarchy configuration.
 
 - name: Define this host's desired deployment
@@ -41,7 +46,7 @@
     desktop_content_trees: "{{ desktop_shared_content_trees }}"
     desktop_files: "{{ desktop_shared_files + desktop_host_files }}"
     desktop_system_files: "{{ desktop_common_system_files + desktop_host_system_files }}"
-    desktop_state_dir: "{{ expected_home }}/{{ deployment_state_rel }}"
+    desktop_state_dir: "{{ target_home }}/{{ deployment_state_rel }}"
     changed_trees: []
 
 - name: Define this host's managed path receipt

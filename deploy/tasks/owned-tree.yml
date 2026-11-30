@@ -35,7 +35,7 @@
 
 - name: Inspect installed tree {{ tree.id }}
   ansible.builtin.stat:
-    path: "{{ expected_home }}/{{ tree.dest }}"
+    path: "{{ target_home }}/{{ tree.dest }}"
   register: owned_tree_dest_stat
 
 - name: Hash installed tree {{ tree.id }}
@@ -49,7 +49,7 @@
         tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner
         -cf - . | sha256sum | cut -d ' ' -f 1
   args:
-    chdir: "{{ expected_home }}/{{ tree.dest }}"
+    chdir: "{{ target_home }}/{{ tree.dest }}"
   register: owned_tree_dest_hash_result
   changed_when: false
   check_mode: false
@@ -167,7 +167,7 @@
     executable: /bin/bash
     cmd: |
       set -euo pipefail
-      destination={{ (expected_home + '/' + tree.dest) | quote }}
+      destination={{ (target_home + '/' + tree.dest) | quote }}
       staged={{ owned_tree_stage | quote }}
       previous={{ owned_tree_previous | quote }}
       if [[ -e "$destination" ]]; then
@@ -189,7 +189,7 @@
     changed_trees: >-
       {{ changed_trees + [{
         'id': tree.id,
-        'dest': expected_home + '/' + tree.dest,
+        'dest': target_home + '/' + tree.dest,
         'previous': owned_tree_previous,
         'had_previous': owned_tree_dest_stat.stat.exists
       }] }}

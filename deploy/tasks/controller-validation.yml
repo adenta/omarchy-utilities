@@ -1,14 +1,4 @@
 ---
-- name: Confirm deployment is running from the canonical XPS checkout
-  ansible.builtin.assert:
-    that:
-      - lookup('ansible.builtin.pipe', 'hostname') | trim == 'xps13-2026'
-      - lookup('ansible.builtin.env', 'USER') == 'andre'
-      - repo_root == '/home/andre/Projects/omarchy-utilities'
-    fail_msg: >-
-      Run this deployment as andre from /home/andre/Projects/omarchy-utilities
-      on xps13-2026.
-
 - name: Inspect the controller working tree
   ansible.builtin.command:
     argv: [git, status, --porcelain, --untracked-files=all]
@@ -64,9 +54,11 @@
       find files -type f -perm -0100 -print0 |
       xargs -0 -r -n1 bash -n
     - >-
-      find files/.config/omarchy/plugins -mindepth 1 -maxdepth 1
-      -type d -name 'andre.*' -print0 |
-      xargs -0 -r -n1 omarchy plugin validate
+      if command -v omarchy >/dev/null 2>&1; then
+        find files/.config/omarchy/plugins -mindepth 1 -maxdepth 1
+        -type d -name 'andre.*' -print0 |
+        xargs -0 -r -n1 omarchy plugin validate;
+      fi
   loop_control:
     label: "{{ item }}"
   changed_when: false

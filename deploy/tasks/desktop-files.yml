@@ -1,7 +1,7 @@
 ---
 - name: Create parents for managed desktop files
   ansible.builtin.file:
-    path: "{{ expected_home }}/{{ item.dest | dirname }}"
+    path: "{{ target_home }}/{{ item.dest | dirname }}"
     state: directory
   loop: "{{ desktop_files }}"
   loop_control:
@@ -10,7 +10,7 @@
 - name: Install managed desktop files
   ansible.builtin.copy:
     src: "{{ repo_root }}/{{ item.source }}"
-    dest: "{{ expected_home }}/{{ item.dest }}"
+    dest: "{{ target_home }}/{{ item.dest }}"
     mode: "{{ item.mode | default('preserve') }}"
   loop: "{{ desktop_files }}"
   loop_control:
@@ -19,7 +19,7 @@
 
 - name: Remove host-excluded desktop files
   ansible.builtin.file:
-    path: "{{ expected_home }}/{{ item.dest }}"
+    path: "{{ target_home }}/{{ item.dest }}"
     state: absent
   loop: "{{ desktop_absent_files }}"
   loop_control:
@@ -117,12 +117,12 @@
 
 - name: Read Hyprland integration file
   ansible.builtin.slurp:
-    path: "{{ expected_home }}/.config/hypr/hyprland.lua"
+    path: "{{ target_home }}/.config/hypr/hyprland.lua"
   register: hyprland_integration_source
 
 - name: Remove the pre-Ansible Hyprland integration line
   ansible.builtin.replace:
-    path: "{{ expected_home }}/.config/hypr/hyprland.lua"
+    path: "{{ target_home }}/.config/hypr/hyprland.lua"
     regexp: '(?m)^require\("hypr\.omarchy-utilities"\)\s*\n?'
     replace: ''
   when: >-
@@ -132,7 +132,7 @@
 
 - name: Manage the Hyprland integration block
   ansible.builtin.blockinfile:
-    path: "{{ expected_home }}/.config/hypr/hyprland.lua"
+    path: "{{ target_home }}/.config/hypr/hyprland.lua"
     marker: "-- {mark} ANSIBLE MANAGED: omarchy-utilities"
     insertafter: EOF
     block: |
@@ -141,7 +141,7 @@
 
 - name: Manage the XPS sleep-unlock lid binding
   ansible.builtin.blockinfile:
-    path: "{{ expected_home }}/.config/hypr/bindings.lua"
+    path: "{{ target_home }}/.config/hypr/bindings.lua"
     marker: "-- {mark} ANSIBLE MANAGED: andre.lock sleep unlock window"
     state: "{{ desktop_enable_sleep_unlock_window | ternary('present', 'absent') }}"
     insertafter: EOF
@@ -155,12 +155,12 @@
 
 - name: Read Hyprland autostart file
   ansible.builtin.slurp:
-    path: "{{ expected_home }}/.config/hypr/autostart.lua"
+    path: "{{ target_home }}/.config/hypr/autostart.lua"
   register: hyprland_autostart_source
 
 - name: Remove the pre-Ansible ChatGPT autostart line
   ansible.builtin.replace:
-    path: "{{ expected_home }}/.config/hypr/autostart.lua"
+    path: "{{ target_home }}/.config/hypr/autostart.lua"
     regexp: '(?m)^o\.launch_on_start\("chatgpt"\)\s*\n?'
     replace: ''
   when: >-
@@ -170,7 +170,7 @@
 
 - name: Manage ChatGPT autostart
   ansible.builtin.blockinfile:
-    path: "{{ expected_home }}/.config/hypr/autostart.lua"
+    path: "{{ target_home }}/.config/hypr/autostart.lua"
     marker: "-- {mark} ANSIBLE MANAGED: ChatGPT autostart"
     insertafter: EOF
     block: |
@@ -179,12 +179,12 @@
 
 - name: Read desktop Bash configuration
   ansible.builtin.slurp:
-    path: "{{ expected_home }}/.bashrc"
+    path: "{{ target_home }}/.bashrc"
   register: desktop_bashrc_source
 
 - name: Remove the pre-Ansible Codex terminal block
   ansible.builtin.replace:
-    path: "{{ expected_home }}/.bashrc"
+    path: "{{ target_home }}/.bashrc"
     regexp: '(?ms)^if \[\[ -z \$\{TMUX-\}.*?^fi\s*\n'
     replace: ''
   when: >-
@@ -193,7 +193,7 @@
 
 - name: Manage desktop Codex terminal shortcuts
   ansible.builtin.blockinfile:
-    path: "{{ expected_home }}/.bashrc"
+    path: "{{ target_home }}/.bashrc"
     marker: "# {mark} ANSIBLE MANAGED: Codex terminal shortcuts"
     insertafter: '^\[\[ \$- != \*i\* \]\] && return$'
     block: |
@@ -237,7 +237,7 @@
 
 - name: Inspect LocalSend preferences
   ansible.builtin.stat:
-    path: "{{ expected_home }}/.local/share/org.localsend.localsend_app/shared_preferences.json"
+    path: "{{ target_home }}/.local/share/org.localsend.localsend_app/shared_preferences.json"
   register: localsend_preferences
 
 - name: Check LocalSend minimize-to-tray preference
@@ -246,7 +246,7 @@
       - jq
       - -e
       - '."flutter.ls_minimize_to_tray" == true'
-      - "{{ expected_home }}/.local/share/org.localsend.localsend_app/shared_preferences.json"
+      - "{{ target_home }}/.local/share/org.localsend.localsend_app/shared_preferences.json"
   register: localsend_minimize_preference
   changed_when: false
   failed_when: localsend_minimize_preference.rc not in [0, 1]
@@ -291,7 +291,7 @@
     executable: /bin/bash
     cmd: |
       set -euo pipefail
-      preference_file={{ (expected_home + '/.local/share/org.localsend.localsend_app/shared_preferences.json') | quote }}
+      preference_file={{ (target_home + '/.local/share/org.localsend.localsend_app/shared_preferences.json') | quote }}
       temporary=$(mktemp --tmpdir="$(dirname "$preference_file")" .shared_preferences.XXXXXX)
       trap 'rm -f -- "$temporary"' EXIT
       jq '."flutter.ls_minimize_to_tray" = true' "$preference_file" > "$temporary"

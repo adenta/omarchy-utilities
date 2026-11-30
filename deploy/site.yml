@@ -1,5 +1,5 @@
 ---
-- name: Validate the release on the XPS controller
+- name: Validate the release on the controller
   hosts: deployment_targets
   gather_facts: false
   become: false
@@ -17,8 +17,8 @@
   serial: 1
   any_errors_fatal: true
   environment:
-    XDG_RUNTIME_DIR: "/run/user/{{ expected_uid }}"
-    DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/{{ expected_uid }}/bus"
+    XDG_RUNTIME_DIR: "/run/user/{{ expected_uid | default(ansible_facts['user_uid']) }}"
+    DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/{{ expected_uid | default(ansible_facts['user_uid']) }}/bus"
   handlers:
     - ansible.builtin.import_tasks: handlers/main.yml
   tasks:

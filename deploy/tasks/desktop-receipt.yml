@@ -15,7 +15,7 @@
 
 - name: Remove paths previously owned by Omarchy Utilities
   ansible.builtin.file:
-    path: "{{ expected_home }}/{{ item }}"
+    path: "{{ target_home }}/{{ item }}"
     state: absent
   loop: "{{ desktop_stale_managed_paths }}"
   loop_control:
