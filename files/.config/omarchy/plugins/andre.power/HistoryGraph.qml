@@ -22,6 +22,7 @@ Column {
   readonly property var groups: History.segments(points, startTime, endTime)
   readonly property var powerGroups: History.powerSegments(powerPoints, startTime, endTime, sampleInterval)
   readonly property real powerMaximum: History.powerCeiling(powerGroups)
+  readonly property var powerOutliers: History.powerOutliers(powerGroups, powerMaximum)
   property string errorText: ""
   property bool loaded: false
   property int requestedIndex: 1
@@ -66,6 +67,11 @@ Column {
 
   function timeLabel(time) {
     return Qt.formatDateTime(new Date(time * 1000), displayedSpan > 86400 ? "ddd d" : (displayedSpan === 86400 ? "ddd h:mm AP" : "h:mm AP"))
+  }
+
+  function formatWatts(value) {
+    var rounded = Math.round(value * 10) / 10
+    return (Math.abs(rounded - Math.round(rounded)) < 0.01 ? Math.round(rounded) : rounded.toFixed(1)) + " W"
   }
 
   onOpenedChanged: {
@@ -114,9 +120,10 @@ Column {
     }
   }
 
-  Row {
+  Flow {
     visible: root.showPower
-    spacing: Style.space(18)
+    width: parent.width
+    spacing: Style.space(14)
     Text {
       text: "━ Charge · %"
       color: root.foreground
@@ -125,6 +132,15 @@ Column {
     Text {
       text: "● Battery draw · W"
       color: root.powerColor
+      font.family: root.fontFamily; font.pixelSize: Style.font.caption
+    }
+    Text {
+      visible: root.powerOutliers.count > 0
+      text: root.powerOutliers.count === 1
+        ? "▲ 1 spike (" + Math.round(root.powerOutliers.max) + " W)"
+        : "▲ " + root.powerOutliers.count + " spikes (max " + Math.round(root.powerOutliers.max) + " W)"
+      color: root.powerColor
+      opacity: 0.85
       font.family: root.fontFamily; font.pixelSize: Style.font.caption
     }
   }
@@ -148,7 +164,7 @@ Column {
       model: root.showPower ? [1, 0.5, 0] : []
       Text {
         required property real modelData
-        text: (root.powerMaximum * modelData) + " W"
+        text: root.formatWatts(root.powerMaximum * modelData) + (modelData === 1 && root.powerOutliers.count > 0 ? "+" : "")
         color: root.powerColor
         opacity: 0.8
         font.family: root.fontFamily
@@ -159,11 +175,19 @@ Column {
     }
     Canvas {
       id: plot
-      anchors { left: parent.left; leftMargin: Style.space(38); right: parent.right; rightMargin: root.showPower ? Style.space(48) : 0; top: parent.top; bottom: parent.bottom }
+      anchors { left: parent.left; leftMargin: Style.space(38); right: parent.right; rightMargin: root.showPower ? Style.space(52) : 0; top: parent.top; bottom: parent.bottom }
       readonly property real inset: Style.space(6)
       function px(point) { return (point.time - root.startTime) / root.displayedSpan * width }
       function py(point) { return inset + (1 - point.value / 100) * (height - 2 * inset) }
-      function wy(point) { return inset + (1 - point.value / root.powerMaximum) * (height - 2 * inset) }
+      function wy(point) { return inset + (1 - Math.min(point.value, root.powerMaximum) / root.powerMaximum) * (height - 2 * inset) }
+      function drawOutlierMarker(ctx, x, y, size) {
+        ctx.beginPath()
+        ctx.moveTo(x, y - size * 0.7)
+        ctx.lineTo(x - size, y + size * 0.85)
+        ctx.lineTo(x + size, y + size * 0.85)
+        ctx.closePath()
+        ctx.fill()
+      }
       onWidthChanged: requestPaint()
       onHeightChanged: requestPaint()
       onPaint: {
@@ -185,9 +209,13 @@ Column {
         ctx.globalAlpha = 0.8
         root.powerGroups.forEach(function(group) {
           group.forEach(function(point) {
-            ctx.beginPath()
-            ctx.arc(px(point), wy(point), Style.space(1.8), 0, Math.PI * 2)
-            ctx.fill()
+            if (point.value > root.powerMaximum) {
+              drawOutlierMarker(ctx, px(point), inset + Style.space(1), Style.space(2.6))
+            } else {
+              ctx.beginPath()
+              ctx.arc(px(point), wy(point), Style.space(1.8), 0, Math.PI * 2)
+              ctx.fill()
+            }
           })
         })
         ctx.globalAlpha = 0.95
@@ -215,7 +243,11 @@ Column {
           }
           if (root.hoveredPower) {
             ctx.fillStyle = root.powerColor
-            ctx.beginPath(); ctx.arc(px(root.hoveredPower), wy(root.hoveredPower), Style.space(3), 0, Math.PI * 2); ctx.fill()
+            if (root.hoveredPower.value > root.powerMaximum) {
+              drawOutlierMarker(ctx, px(root.hoveredPower), inset + Style.space(1), Style.space(3.8))
+            } else {
+              ctx.beginPath(); ctx.arc(px(root.hoveredPower), wy(root.hoveredPower), Style.space(3), 0, Math.PI * 2); ctx.fill()
+            }
           }
         }
       }
@@ -253,7 +285,7 @@ Column {
     }
     Text {
       anchors.right: parent.right
-      anchors.rightMargin: root.showPower ? Style.space(48) : 0
+      anchors.rightMargin: root.showPower ? Style.space(52) : 0
       text: root.timeLabel(root.endTime)
       color: root.foreground; opacity: 0.55
       font.family: root.fontFamily; font.pixelSize: Style.font.caption
@@ -263,7 +295,7 @@ Column {
     width: parent.width
     text: root.showPower
       ? (root.hoveredTime
-        ? Qt.formatDateTime(new Date(root.hoveredTime * 1000), "MMM d, h:mm AP") + " · " + (root.hoveredPower ? root.hoveredPower.value.toFixed(1) + " W draw" : "No draw reading")
+        ? Qt.formatDateTime(new Date(root.hoveredTime * 1000), "MMM d, h:mm AP") + " · " + (root.hoveredPower ? root.hoveredPower.value.toFixed(1) + " W draw" + (root.hoveredPower.value > root.powerMaximum ? " (spike)" : "") : "No draw reading")
         : (root.errorText || (root.displayedSpan === 3600 ? "Power shown while discharging · scale adjusts" : "Discharge averages · " + (root.sampleInterval / 60) + " min resolution")))
       : (root.hoveredPoint
         ? Qt.formatDateTime(new Date(root.hoveredPoint.time * 1000), "MMM d, h:mm AP") + " · " + Math.round(root.hoveredPoint.value) + "% · " + History.stateLabel(root.hoveredPoint.state)

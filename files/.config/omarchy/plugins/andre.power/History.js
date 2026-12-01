@@ -30,12 +30,66 @@ function powerSegments(points, start, end, interval) {
   return result
 }
 
-function powerCeiling(groups) {
-  var maximum = 0
+function quantile(sorted, p) {
+  if (!sorted.length) return 0
+  if (sorted.length === 1) return sorted[0]
+  var index = p * (sorted.length - 1)
+  var lower = Math.floor(index)
+  var upper = Math.ceil(index)
+  if (lower === upper) return sorted[lower]
+  return sorted[lower] + (sorted[upper] - sorted[lower]) * (index - lower)
+}
+
+function powerValues(groups) {
+  var values = []
   groups.forEach(function(group) {
-    group.forEach(function(point) { maximum = Math.max(maximum, point.value) })
+    group.forEach(function(point) { values.push(point.value) })
   })
-  return Math.max(10, Math.ceil(maximum / 10) * 10)
+  values.sort(function(a, b) { return a - b })
+  return values
+}
+
+// Compute an outlier-resistant Y-axis ceiling so brief spikes (e.g. 40 W) do not
+// flatten a typical ~5 W cluster, while sustained heavy workloads still expand
+// the scale naturally.
+function powerCeiling(groups) {
+  var values = powerValues(groups)
+  if (!values.length) return 10
+
+  var limit = values[values.length - 1]
+  if (values.length >= 4) {
+    var q1 = quantile(values, 0.25)
+    var median = quantile(values, 0.5)
+    var q3 = quantile(values, 0.75)
+    var fence = Math.max(q3 + 1.5 * (q3 - q1), median * 2, 10)
+    var inlierMax = 0
+    var hasInlier = false
+    for (var i = 0; i < values.length; i++) {
+      if (values[i] <= fence) {
+        inlierMax = values[i]
+        hasInlier = true
+      } else {
+        break
+      }
+    }
+    if (hasInlier) limit = inlierMax
+  }
+
+  return Math.max(10, Math.ceil((limit * 1.1) / 5) * 5)
+}
+
+function powerOutliers(groups, ceiling) {
+  var count = 0
+  var max = 0
+  groups.forEach(function(group) {
+    group.forEach(function(point) {
+      if (point.value > ceiling) {
+        count += 1
+        if (point.value > max) max = point.value
+      }
+    })
+  })
+  return { count: count, max: max }
 }
 
 function nearPower(groups, time, interval) {
