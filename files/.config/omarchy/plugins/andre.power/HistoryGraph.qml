@@ -296,7 +296,7 @@ Column {
     text: root.showPower
       ? (root.hoveredTime
         ? Qt.formatDateTime(new Date(root.hoveredTime * 1000), "MMM d, h:mm AP") + " · " + (root.hoveredPower ? root.hoveredPower.value.toFixed(1) + " W draw" + (root.hoveredPower.value > root.powerMaximum ? " (spike)" : "") : "No draw reading")
-        : (root.errorText || (root.displayedSpan === 3600 ? "Power shown while discharging · scale adjusts" : "Discharge averages · " + (root.sampleInterval / 60) + " min resolution")))
+        : (root.errorText || (root.displayedSpan === 3600 ? "Power shown while discharging · 0–15 W scale" : "Discharge averages · " + (root.sampleInterval / 60) + " min resolution")))
       : (root.hoveredPoint
         ? Qt.formatDateTime(new Date(root.hoveredPoint.time * 1000), "MMM d, h:mm AP") + " · " + Math.round(root.hoveredPoint.value) + "% · " + History.stateLabel(root.hoveredPoint.state)
         : (root.errorText || " "))

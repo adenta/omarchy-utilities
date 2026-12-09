@@ -25,15 +25,15 @@ const watts = rate([[100, 8, 2], [130, 12, 2], [160, 40, 1], [190, 9, 2], [500, 
 const powerGroups = history.powerSegments(watts, 0, 600);
 assert.deepEqual(plain(powerGroups).map(g => g.map(p => p.time)), [[100, 130], [190], [500], [560]]);
 assert.equal(history.powerCeiling(powerGroups), 15);
-assert.equal(history.powerCeiling([]), 10);
+assert.equal(history.powerCeiling([]), 15);
 assert.deepEqual(plain(history.powerOutliers(powerGroups, 15)), { count: 0, max: 0 });
-// Cluster around ~5 W with a couple 40 W spikes stays tightly scaled and reports outliers.
+// Cluster around ~5 W with a couple 40 W spikes stays on the fixed 15 W ceiling and reports outliers.
 const spikedCluster = history.powerSegments(rate([
   [100, 4.2, 2], [160, 5.1, 2], [220, 4.8, 2], [280, 5.5, 2], [340, 6.0, 2],
   [400, 38.5, 2], [460, 5.2, 2], [520, 4.9, 2], [580, 41.2, 2], [640, 5.4, 2]
 ]), 0, 700, 60);
 const spikedCeiling = history.powerCeiling(spikedCluster);
-assert.equal(spikedCeiling, 10);
+assert.equal(spikedCeiling, 15);
 assert.deepEqual(plain(history.powerOutliers(spikedCluster, spikedCeiling)), { count: 2, max: 41.2 });
 // Moderate bursts (9-11 W) alongside ~5 W stay inside 15 W while 40 W spikes are still clipped.
 const burstyCluster = history.powerSegments(rate([
@@ -43,18 +43,18 @@ const burstyCluster = history.powerSegments(rate([
 const burstyCeiling = history.powerCeiling(burstyCluster);
 assert.equal(burstyCeiling, 15);
 assert.deepEqual(plain(history.powerOutliers(burstyCluster, burstyCeiling)), { count: 1, max: 40 });
-// Sustained heavy workloads expand the axis instead of clipping normal load.
+// Heavy workloads also stay pinned to the fixed 15 W ceiling and report all readings above 15 W as spikes.
 const heavyLoad = history.powerSegments(rate([
   [100, 26, 2], [160, 28, 2], [220, 30, 2], [280, 32, 2], [340, 35, 2]
 ]), 0, 400, 60);
-assert.equal(history.powerCeiling(heavyLoad), 40);
-assert.deepEqual(plain(history.powerOutliers(heavyLoad, 40)), { count: 0, max: 0 });
-// Zero readings with a single spike still stay at the 10 W floor.
+assert.equal(history.powerCeiling(heavyLoad), 15);
+assert.deepEqual(plain(history.powerOutliers(heavyLoad, 15)), { count: 5, max: 35 });
+// Zero readings with a single spike still stay at the fixed 15 W ceiling.
 const zeroWithSpike = history.powerSegments(rate([
   [100, 0, 2], [160, 0, 2], [220, 0, 2], [280, 0, 2], [340, 40, 2]
 ]), 0, 400, 60);
-assert.equal(history.powerCeiling(zeroWithSpike), 10);
-assert.deepEqual(plain(history.powerOutliers(zeroWithSpike, 10)), { count: 1, max: 40 });
+assert.equal(history.powerCeiling(zeroWithSpike), 15);
+assert.deepEqual(plain(history.powerOutliers(zeroWithSpike, 15)), { count: 1, max: 40 });
 assert.equal(history.nearPower(powerGroups, 310), null);
 assert.equal(history.nearPower(powerGroups, 128).value, 12);
 assert.deepEqual(plain(history.powerSegments(rate([[100, 25, 1]]), 0, 200)), []);

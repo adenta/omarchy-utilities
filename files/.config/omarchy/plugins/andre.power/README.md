@@ -6,12 +6,10 @@ battery information and immediately above the power-profile settings.
 - Ranges: 1 hour, 24 hours (default), 7 days. Keys 1/2/3 select the range.
 - Charge is the foreground line against the left percentage axis. Battery draw
   appears in all three views, in amber against the right watts axis.
-- The watts axis uses an outlier-resistant ceiling (Tukey upper fence with a
-  2× median / 10 W floor, rounded in 5 W steps) so brief spikes don't flatten
-  typical ~5 W clusters, while sustained heavy workloads still expand the scale.
-  Samples above the ceiling are pinned to the top edge as `▲` spike markers
-  (with `+` on the top axis label, a spike count/max summary in the legend, and
-  the full wattage shown on hover).
+- The watts axis uses a fixed 0–15 W scale (0 W, 7.5 W, 15 W) so power draw
+  stays visually comparable across ranges. Samples above 15 W are pinned to the
+  top edge as `▲` spike markers (with `15 W+` on the top axis label, a spike
+  count/max summary in the legend, and the full wattage shown on hover).
 - The hour view retains its existing detail. Both series are averaged into fixed 5-minute buckets for 24 hours and
   30-minute buckets for 7 days. Power averages use discharging samples only;
   interrupted buckets break the line. Empty buckets remain gaps. History is
