@@ -1,5 +1,5 @@
 #!/bin/bash
-# Source: https://github.com/adenta/omarchy-utilities — read AGENTS.md; update XPS and Grace.
+# Source: https://github.com/adenta/omarchy-utilities (read AGENTS.md).
 # Derived from Omarchy 4.0.3-1 bin/omarchy-screensaver (48 lines).
 # MIT, Copyright (c) David Heinemeier Hansson; see licenses/Omarchy-MIT.txt.
 # Local changes: immutable artwork input, three completed effects per Pokémon,
