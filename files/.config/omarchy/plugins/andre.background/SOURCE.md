@@ -2,4 +2,4 @@
 
 https://github.com/adenta/omarchy-utilities/tree/main/files/.config/omarchy/plugins/andre.background
 
-Read the repository AGENTS.md before editing; shared changes deploy to XPS and Grace together. Preserve the upstream license and notes.
+Read the repository AGENTS.md before editing. Preserve the upstream license and notes.

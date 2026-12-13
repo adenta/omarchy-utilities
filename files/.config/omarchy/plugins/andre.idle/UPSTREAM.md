@@ -58,4 +58,4 @@ Never advance the baseline simply to hide a notification:
 ```
 
 Run `node tests/run.cjs`, `bash -n check-upstream`, and
-`omarchy plugin validate .` from this plugin directory before deployment.
+`omarchy plugin validate .` from this plugin directory after editing.

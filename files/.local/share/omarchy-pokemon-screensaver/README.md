@@ -92,14 +92,14 @@ effects and their defaults remain available.
 
 `node tests/pokemon-centering.js` checks all 251 artworks using the installed
 `ttfx` binary, including complete visible artwork, ordinary-space gaps, the
-two deployed grids, and odd/even terminal dimensions. Stock horizontal
+two reference grids, and odd/even terminal dimensions. Stock horizontal
 anchoring can leave a two-column margin difference for odd-sized text on an
 odd-width terminal.
 Allow at least 70 columns and 22 rows to fit the entire artwork collection;
 verify the font setting before using a narrower display.
 
 `node tests/pokemon-effects.js` checks every frame of Laser Etch, Decrypt, and
-Orbitting Volley on Zapdos, Aerodactyl, Sandshrew, and Caterpie at both deployed
+Orbitting Volley on Zapdos, Aerodactyl, Sandshrew, and Caterpie at both reference
 grid sizes, plus an odd-height bottom-edge regression. Laser targets and decrypted
 characters must fall on visible artwork; surrounding laser beams and sparks
 can still travel across the screen. The bottom Orbitting Volley launcher must
@@ -121,4 +121,4 @@ The clone is backed up by that command.
 
 ## Maintained source
 
-https://github.com/adenta/omarchy-utilities — read AGENTS.md and update both XPS and Grace. Scripts live in files/.local/bin; the idle plugin and launcher live in files/.config/omarchy. Runtime rotation state is local and must not be copied.
+https://github.com/adenta/omarchy-utilities — read AGENTS.md. Scripts live in files/.local/bin; the idle plugin and launcher live in files/.config/omarchy. Runtime rotation state is local and must not be copied.

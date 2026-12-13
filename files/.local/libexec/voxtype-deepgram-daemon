@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Source: https://github.com/adenta/omarchy-utilities — read AGENTS.md; update XPS and Grace.
+# Source: https://github.com/adenta/omarchy-utilities (read AGENTS.md).
 set -euo pipefail
 
 DEEPGRAM_API_KEY="$(secret-tool lookup application voxtype provider deepgram)"

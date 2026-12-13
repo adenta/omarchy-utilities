@@ -1,5 +1,5 @@
 #!/bin/bash
-# Source: https://github.com/adenta/omarchy-utilities — read AGENTS.md; update XPS and Grace.
+# Source: https://github.com/adenta/omarchy-utilities (read AGENTS.md).
 
 # omarchy:summary=Launch the Omarchy screensaver in the default terminal on the system with the correct font configuration.
 

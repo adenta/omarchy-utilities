@@ -2,7 +2,7 @@
 
 Reviewed against installed Omarchy 4.0.4-1 on 2026-09-17.
 
-XPS-only customization; Grace continues to use stock power. The stock panel and model match except for the battery history graph and its range-selection keys. Preserve the graph, discharge-only power data, and the newly added 5-minute/30-minute aggregation. Those custom history files are not part of the stock baseline.
+The stock panel and model match except for the battery history graph and its range-selection keys. Preserve the graph, discharge-only power data, and the newly added 5-minute/30-minute aggregation. Those custom history files are not part of the stock baseline.
 
 Five seconds after each component instance starts, its own checker compares sorted
 stock filenames and SHA-256 hashes in `/usr/share/omarchy/shell/plugins/panels/power`

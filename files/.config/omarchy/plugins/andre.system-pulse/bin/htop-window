@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Source: https://github.com/adenta/omarchy-utilities — read AGENTS.md; update XPS and Grace.
+# Source: https://github.com/adenta/omarchy-utilities (read AGENTS.md).
 # Opens htop in a terminal window, or focuses the one already open.
 #
 #   htop-window

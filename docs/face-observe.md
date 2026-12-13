@@ -1,14 +1,14 @@
-# Observation-only face recognition (XPS)
+# Observation-only face recognition
 
 The independent `andre.lock` component adds icon-only camera status, retry,
 and an expandable telemetry panel near the top center of the stock lock screen.
 It never unlocks on face recognition. Password/fingerprint behavior stays stock.
-Source lives under `files/.config/omarchy/plugins/andre.lock`; install only the
-chosen component. Grace is excluded from this deployment.
+Source lives under `files/.config/omarchy/plugins/andre.lock`; install only when
+wanted on a machine with a supported IR camera.
 
 ## Backend
 
-Use the normal AUR `facelock-bin` package (0.2.1 at initial deployment), updated
+Use the normal AUR `facelock-bin` package (0.2.1 when originally configured), updated
 by the normal Omarchy/yay AUR update flow. No vendored or pinned Facelock binary.
 The XPS 13 DX13260 exposes a 360×360 GREY/15 fps IR camera. Use Facelock's own
 auto-selection and normal enrollment at everyday typing distance. Standard CPU
@@ -35,7 +35,7 @@ sudo facelock enroll --user "$USER" --label "Everyday"
 0.2.1 setup can report encryption configured while its keyfile is absent.
 Confirm absence as root before using the upstream
 `facelock tpm encrypt --generate-key` command; never replace an existing key.
-This deployment keeps Facelock's normal keyfile encryption, not plaintext.
+This configuration keeps Facelock's normal keyfile encryption, not plaintext.
 
 ## Documented UWSM exception
 

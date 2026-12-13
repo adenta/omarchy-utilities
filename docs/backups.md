@@ -46,6 +46,6 @@ on a real system battery still blocks work.
 
 Before calling setup complete, confirm a successful first backup, run a repository
 check, and restore a selected harmless file into a temporary directory and compare
-its contents. Grace starts with fresh state; do not copy XPS history, keyrings,
-inventory, caches, or snapshots. A normal home backup includes ~/.config and other
+its contents. Each machine starts with fresh state; do not copy history, keyrings,
+package inventory, caches, or snapshots between machines. A normal home backup includes ~/.config and other
 personal files; the *source repository* excludes secrets, not the encrypted backup.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Source: https://github.com/adenta/omarchy-utilities — read AGENTS.md; update XPS and Grace.
+# Source: https://github.com/adenta/omarchy-utilities (read AGENTS.md).
 # Clipboard text stays in pipes and tmux memory, never temporary files.
 set -euo pipefail
 case ${1-} in

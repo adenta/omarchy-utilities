@@ -2,7 +2,7 @@
 
 Derived from Omarchy 4.0.4-1's `/usr/share/omarchy/shell/plugins/lock` on
 2026-09-17. Omarchy code copyright David Heinemeier Hansson, MIT license;
-preserve the repository's Omarchy attribution. XPS-only deployment for now.
+preserve the repository's Omarchy attribution.
 
 ## Boundaries
 
@@ -75,7 +75,7 @@ Check `omarchy-shell lock status` for `customization: andre.lock`, version and
 observation state. Do not mistake catalog `active:false` for failure: the host
 intentionally hides authentication services from the ordinary service map.
 
-Authentication plugins can stay loaded across rescans. After deploying committed
+Authentication plugins can stay loaded across rescans. After installing updated
 files, restart the shell only while unlocked and confirm the running identity.
 Never restart a live locked shell to apply an update. Return to stock while
 unlocked with `omarchy plugin enable omarchy.lock` and `omarchy restart shell`.

@@ -1,85 +1,57 @@
 # Omarchy utilities
 
-Shared personal desktop customizations for XPS and Grace, initially imported
-from a working Omarchy 4.0.3 installation. The repository-owned Ansible
-playbook is the single deployment path. There is no deployment daemon or
-automatic updater.
+Personal Omarchy desktop customizations, plugins, hooks, and helper scripts,
+initially imported from a working Omarchy 4.0.3 installation.
 
-The canonical checkout is `~/Projects/omarchy-utilities` on XPS. Files beneath
-`files/` map to explicitly listed paths beneath the desktop user's home; files
-beneath `system/` map to explicitly listed paths beneath `/`. Host profiles keep
-XPS-only lock, power, PAM, and VoxType integration off Grace. Never copy
-`examples/` as a generic overlay.
-
-## Deployment
-
-Install the pinned controller toolchain, preview the clean committed revision,
-then deploy XPS followed by Grace:
-
-```sh
-mise install
-mise exec -- ansible-playbook deploy/site.yml --syntax-check
-mise exec -- ansible-playbook deploy/site.yml --check --diff
-mise exec -- ansible-playbook deploy/site.yml --ask-become-pass
-```
-
-Use `--limit xps-desktop`, `--limit grace-desktop`, or `--limit grace-agent`
-for one account. Component tags are `desktop`, `hypr`, `services`, `shell`,
-`system`, and `remote-terminal`. A complete untagged deployment records the
-revision and narrow managed-path list in
-`~/.local/state/omarchy-utilities/receipt.json`; it never stores credentials or
-mutable application data.
-
-The playbook verifies machine/account identity and dependencies, runs the
-repository tests once on XPS, stages complete owned trees, validates plugins,
-and activates one machine at a time. Plugin changes use a full
-`omarchy restart shell`; Hyprland changes reload and must report no configuration
-errors. Temporary previous trees exist only during activation and are restored
-if verification fails. Run from an unlocked desktop and quit LocalSend first
-only when its minimize-to-tray preference needs repair.
+Files beneath `files/` map to corresponding paths beneath a desktop user's home
+directory; files beneath `system/` map to paths beneath `/`. Install only the
+components needed on a given machine, keeping machine-specific settings,
+credentials, and runtime state local. Never copy `examples/` as a generic
+overlay.
 
 ## Components
 
 | Component | Source / installed location | Dependencies and checks |
 | --- | --- | --- |
 | Bar and panels | `files/.config/omarchy/plugins/andre.{bar,clock,system-pulse,backups,credits,background,idle,agents}` | Omarchy shell/Quickshell; htop for System Pulse; open each panel and run its existing tests. |
-| Battery history panel (XPS only) | `files/.config/omarchy/plugins/andre.power` | UPower; preserve history/aggregation, run `node tests/history.test.cjs`, `node tests/aggregation.test.cjs`, and `node tests/run.cjs` inside the plugin. Grace keeps stock power. |
-| Lock screen (XPS only) | `files/.config/omarchy/plugins/andre.lock` | Facelock observation plus the user-approved two-Enter post-sleep unlock window. Ansible owns its lid binding and sleep-lock drop-in; anyone physically present during the configured 900-second window can unlock. See the plugin's `MAINTENANCE.md` and [observation boundaries](docs/face-observe.md). |
+| Battery history panel | `files/.config/omarchy/plugins/andre.power` | UPower; preserve history/aggregation, run `node tests/history.test.cjs`, `node tests/aggregation.test.cjs`, and `node tests/run.cjs` inside the plugin. |
+| Lock screen | `files/.config/omarchy/plugins/andre.lock` | Facelock observation plus the optional two-Enter post-sleep unlock window (requires its lid binding and sleep-lock drop-in; anyone physically present during the configured 900-second window can unlock). See the plugin's `MAINTENANCE.md` and [observation boundaries](docs/face-observe.md). |
 | Shared window and keyboard behavior | `files/.config/hypr/omarchy-utilities.lua` | Load once at the end of personal `hyprland.lua`; reload and check config errors. |
 | Themes and night light | `files/.local/share/darkman/`, `files/.config/omarchy/hooks/`, the two orb wallpapers, and `hyprsunset.conf` | Darkman, Omarchy, Hyprsunset; check light/dark transitions and night-light temperature. Darkman's location stays local. |
 | Pokémon screensaver | `files/.local/bin/omarchy-pokemon-*`, `files/.local/share/omarchy-pokemon-screensaver/`, `files/.config/omarchy/screensaver/`, `andre.idle` | Omarchy renderer/ttfx and a supported terminal; verify launch, exit, and artwork cycling. Keep rotation state local. |
 | Terminal preferences | `files/.config/{alacritty,foot,ghostty,kitty}/` | Install preferences only for the intended terminals. Preserve generated theme files and machine-specific terminal selection. |
-| Codex terminal shortcuts | `files/.config/tmux/codex.conf`, `files/.local/libexec/codex-terminal-clipboard` | Existing Omarchy tmux config, tmux, wl-clipboard; Ansible owns the narrow Bash block below. |
-| Remote Codex terminals (Grace agent account) | [Account-specific files and instructions](examples/remote-codex-terminal/README.md) | tmux 3.7 and Perl; automatic startup, remote clipboard, scrolling, and disconnect cleanup. Keep separate from Andre’s desktop config. |
+| Codex terminal shortcuts | `files/.config/tmux/codex.conf`, `files/.local/libexec/codex-terminal-clipboard` | Existing Omarchy tmux config, tmux, wl-clipboard; requires the narrow `.bashrc` snippet below. |
+| Remote Codex terminals (agent account) | [Account-specific files and instructions](examples/remote-codex-terminal/README.md) | tmux 3.7 and Perl; automatic startup, remote clipboard, scrolling, and disconnect cleanup. Keep separate from desktop user config. |
 | Home backups | `files/.local/bin/omarchy-backup`, `files/.local/lib/omarchy-backup/`, three user systemd units | Restic, jq, curl, libsecret, util-linux, libnotify; run `bash tests/backup-policy.sh`, first backup, repository check, and sample restore. See [backup setup](docs/backups.md). |
 | Performance recording | `system/etc/default/atop` and three systemd drop-ins | Atop; 600-second samples, seven generations; verify current log and enabled recorder/rotation units. |
 | Dictation integration | `files/.config/voxtype-deepgram/`, user service, and `files/.local/libexec/voxtype-deepgram-daemon` | Custom [VoxType](https://github.com/adenta/voxtype) build, desktop integration, keyring; verify Insert toggle, buffered paste, clipboard restoration, and destination protection. |
-| LocalSend background receiver | `files/.config/autostart/localsend_app.desktop` and the local minimize-to-tray preference | LocalSend; start hidden after desktop login, keep listening when its window closes, and verify port 53317 from the other machine. |
+| LocalSend background receiver | `files/.config/autostart/localsend_app.desktop` and the local minimize-to-tray preference | LocalSend; start hidden after desktop login, keep listening when its window closes, and verify port 53317 from another machine. |
 | Default file-dialog folder | `examples/file-chooser.dconf` and `files/.config/systemd/user/xdg-desktop-portal-gtk.service.d/` | GTK 3/4, dconf, GTK desktop portal; new portal dialogs without an app-specified folder begin at Downloads. |
 
 ### Codex weekly pace panel
 
-The shared `andre.agents` plugin replaces stock `omarchy.agents`. Its weekly
+The `andre.agents` plugin replaces stock `omarchy.agents`. Its weekly
 Codex meter marks the allowance for the exact elapsed portion of the week,
 labels pace, and turns orange/red when usage exceeds that allowance. The header
 indicates installed stock-widget changes that need review; it does not fetch or
 install updates. See the plugin's `MAINTENANCE.md` for baseline handling.
 
-The playbook deploys only this plugin's committed tree and preserves account
-data in each machine's local state directory. It restarts the shell after plugin
-activation, avoiding stale QML component caches, then verifies shell IPC.
-Different stock Omarchy versions may legitimately show the review icon on only
-one machine.
+Keep account data in each machine's local state directory. Restart the shell
+(`omarchy restart shell`) after updating plugins to avoid stale QML component
+caches, then verify shell IPC. Different stock Omarchy versions may legitimately
+show the review icon on some machines and not others.
 
-## Managed personal integration
+## Personal integration notes
 
-- The playbook merges its owned shell fields into the local configuration. Preserve the
-  laptop's `andre.power` panel on XPS; Grace uses stock `omarchy.power`. Reference
-  `adenta.codex-ops` only where Codex Ops has installed it; do not copy its code.
-- It installs the screensaver entry from `examples/omarchy-menu.jsonc` as the
-  managed menu extension. `andre.idle` and `andre.background` replace
-  the corresponding stock services; keep the matching disabled-plugin entries.
-- It adds `require("hypr.omarchy-utilities")` once to the end of `hyprland.lua`.
+- Merge shell plugin configuration into the local `~/.config/omarchy/shell.json`
+  as needed for the host (for example, `andre.power` on laptops vs. stock
+  `omarchy.power` on desktops). Reference `adenta.codex-ops` only where Codex
+  Ops is installed; do not copy its code.
+- Use the screensaver entry from `examples/omarchy-menu.jsonc` as a menu
+  extension. `andre.idle` and `andre.background` replace the corresponding stock
+  services; keep matching disabled-plugin entries (`omarchy.idle`,
+  `omarchy.background`) in `shell.json`.
+- Add `require("hypr.omarchy-utilities")` once to the end of `hyprland.lua`.
   Remove previous copies of the same shared rules/bindings to avoid duplicate
   callbacks. Keep local monitor, touchpad, Slack, and Touch Divider settings.
 - The shared rules place Codex on workspace 1, open Files centered at 875×600,
@@ -89,13 +61,13 @@ one machine.
   saved window size. Caps Lock works normally;
   Super+Ctrl+Space opens emoji, Alt+Shift+4 captures a screenshot, and Super+A
   forwards select-all.
-- It manages `o.launch_on_start("chatgpt")` as a narrow block in local
-  autostart. It does not copy XPS's entire autostart file.
+- Add `o.launch_on_start("chatgpt")` to local autostart if desired rather than
+  copying an entire autostart file between machines.
 - Enable Darkman's existing user service. Keep its local latitude/longitude and
-  portal preferences in `~/.config/darkman/config.yaml`. The shared hooks select
+  portal preferences in `~/.config/darkman/config.yaml`. The hooks select
   Catppuccin Latte by day, Tokyo Night at night, and matching orb backgrounds.
 
-Before Omarchy's interactive shell setup in `.bashrc`, Ansible manages:
+Before Omarchy's interactive shell setup in `.bashrc`, add:
 
 ```bash
 if [[ -z ${TMUX-} && -t 0 && -t 1 && -r /proc/$PPID/comm &&
@@ -111,13 +83,11 @@ or Codex Ops. Verify copy, paste, select-all, and Ctrl+C interruption.
 
 ### LocalSend and file dialogs
 
-The playbook applies these preferences on both XPS and Grace.
-
-- It installs the LocalSend desktop entry in `~/.config/autostart/` and keeps
-  the repository-named entry authoritative.
+- Install `files/.config/autostart/localsend_app.desktop` in
+  `~/.config/autostart/` and reload the user manager (`systemctl --user daemon-reload`).
   Older installations may use `org.localsend.localsend_app.desktop` instead.
-  Ansible reloads the user manager after changes. Omarchy's existing XDG
-  autostart target runs it at desktop login; no extra service is needed.
+  Omarchy's existing XDG autostart target runs it at desktop login; no extra
+  service is needed.
 - Enable **Minimize to tray** in LocalSend. The local preference is
   `flutter.ls_minimize_to_tray=true` in
   `~/.local/share/org.localsend.localsend_app/shared_preferences.json`.
@@ -129,10 +99,10 @@ The playbook applies these preferences on both XPS and Grace.
   [upstream startup behavior](https://github.com/localsend/localsend/blob/v1.18.2/app/lib/util/native/autostart_helper.dart).
 - Verify a hidden launch listens on TCP/UDP 53317 with no mapped window. Open
   LocalSend, check its centered 875×600 window, then close it and confirm the
-  receiver still answers from the other computer. No reboot is required to
+  receiver still answers from another computer. No reboot is required to
   test the entry's command; the next login exercises session startup itself.
-- For the picker, it manages only `startup-mode` in
-  `org.gtk.Settings.FileChooser` and `org.gtk.gtk4.Settings.FileChooser`.
+- For the picker, set only `startup-mode` in `org.gtk.Settings.FileChooser` and
+  `org.gtk.gtk4.Settings.FileChooser` (see `examples/file-chooser.dconf`).
   This preserves other chooser preferences, including sorting and hidden files.
 - Install the GTK portal drop-in, ensure `~/Downloads` exists, and run
   `systemctl --user daemon-reload`. Restart
@@ -145,56 +115,54 @@ The playbook applies these preferences on both XPS and Grace.
 
 ### Dictation shortcuts
 
-Grace dictation is deferred until its microphone is available. Its app, service,
-settings, and build were removed from active locations; keep the source here for
-that future setup. XPS dictation remains installed. The Deepgram credential on
-Grace remains local for the shared credits panel.
-
-When resuming Grace setup, update its Ansible host profile to enable the shared
-Hyprland shortcut module and install `examples/voxtype-compositor.conf` as the
-service override. Insert toggles recording; Escape cancels and also
-reaches the focused application. Shift+Insert remains available for pasting.
-XPS keeps its existing evdev hotkeys; do not load this optional module there
-unless intentionally switching methods. The module's source is copied to both
-machines, while the opt-in and service override are local integration settings.
+When setting up compositor-driven dictation shortcuts on a host, load the
+optional `files/.config/hypr/voxtype-shortcuts.lua` module from `hyprland.lua`
+and install `examples/voxtype-compositor.conf` as the user service override.
+Insert toggles recording; Escape cancels and also reaches the focused
+application. Shift+Insert remains available for pasting. Hosts using evdev
+hotkeys should not load this optional module unless intentionally switching
+methods.
 
 ## Checking a change
 
-Run the relevant existing panel tests:
+Run the repository tests:
 
 ```sh
 node files/.config/omarchy/plugins/andre.system-pulse/tests/run.js
 node files/.config/omarchy/plugins/andre.backups/tests/run.js
 node files/.config/omarchy/plugins/andre.credits/tests/run.js
 node files/.config/omarchy/plugins/andre.agents/tests/run.cjs
+node files/.config/omarchy/plugins/andre.background/tests/run.cjs
+node files/.config/omarchy/plugins/andre.clock/tests/run.cjs
+node files/.config/omarchy/plugins/andre.idle/tests/run.cjs
 node files/.config/omarchy/plugins/andre.lock/tests/run.cjs
 node files/.config/omarchy/plugins/andre.lock/tests/ui.cjs
+node files/.config/omarchy/plugins/andre.power/tests/run.cjs
 bash tests/backup-policy.sh
 bash tests/backup-size.sh
 node tests/pokemon-screensaver.js
 node tools/normalize-pokemon.mjs --check
 node tests/pokemon-centering.js
 node tests/pokemon-effects.js
+find files -type f -perm -0100 -print0 | xargs -0 -r -n1 bash -n
 ```
 
-Use `omarchy plugin validate PATH` for changed plugins, `bash -n` for changed
-shell files, and inspect the affected feature in the live desktop after deployment.
-For window changes, run `hyprctl reload` and `hyprctl configerrors`, then check
-Chromium on both empty and occupied workspaces and LocalSend. Save and restore
-the user's original workspace; close only test windows created by the task.
+Use `omarchy plugin validate PATH` for changed plugins and inspect the affected
+feature in the live desktop after installing updates. For window changes, run
+`hyprctl reload` and `hyprctl configerrors`, then check Chromium on both empty
+and occupied workspaces and LocalSend. Save and restore the user's original
+workspace; close only test windows created by the task.
 
 ## Kept separate
 
 - [Codex Ops](https://github.com/adenta/codex-ops): owns its runtime, services,
   credentials integration, and panel. This repository only references its panel.
-- [VoxType](https://github.com/adenta/voxtype): owns the program. Initial deployed
-  source is commit `f3ae3154ab0f5f106c01faa29e4a6bfa1aa38dbe`; the settings and
-  service wrapper here are the personal integration. Its executable lives at
-  `~/.local/lib/voxtype-builds/COMMIT/voxtype`, linked as `~/.local/bin/voxtype-deepgram`.
-  Keep the key in Secret Service under `application=voxtype, provider=deepgram`.
-- Deck Builder Lite stays in its existing repository; it is not deployed here.
+- [VoxType](https://github.com/adenta/voxtype): owns the program. The settings
+  and service wrapper here are the personal integration. Keep the Deepgram key
+  in Secret Service under `application=voxtype, provider=deepgram`.
+- Deck Builder Lite stays in its existing repository.
 - AirPods tools, Touch Divider, Slack launchers/rules, Snapmaker Orca, and
-  EasyEffects are not transferred. Existing XPS installations remain local.
+  EasyEffects stay local to individual machines.
 - Steam can be installed normally; account sign-in and game installation belong
   to the user. Development tools are installed through managed toolchains as needed.
 

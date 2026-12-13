@@ -14,7 +14,7 @@ Credentials are read from the desktop Secret Service keyring:
 - Deepgram: `application=voxtype`, `provider=deepgram`.
 
 The deprecated Codex Ops credential bundle is not used. Credentials and selection
-settings are local to each machine and are not included in deployments.
+settings are local to each machine and are not committed to this repository.
 
 Run model checks with `node tests/run.js`; helpers require Bash, secret-tool,
 curl, and jq. Exit code 3 indicates a missing or inaccessible keyring credential.

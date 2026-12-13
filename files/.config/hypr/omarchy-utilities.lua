@@ -1,5 +1,5 @@
 -- Source: https://github.com/adenta/omarchy-utilities (read AGENTS.md).
--- Shared by XPS and Grace. Hardware and application-specific local rules stay local.
+-- Hardware and application-specific local rules stay local.
 
 hl.config({ input = { kb_options = "" } })
 

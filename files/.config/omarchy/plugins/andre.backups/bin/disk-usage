@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Source: https://github.com/adenta/omarchy-utilities — read AGENTS.md; update XPS and Grace.
+# Source: https://github.com/adenta/omarchy-utilities (read AGENTS.md).
 set -uo pipefail
 
 read -r used_bytes total_bytes < <(

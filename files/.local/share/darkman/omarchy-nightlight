@@ -1,5 +1,5 @@
 #!/bin/bash
-# Source: https://github.com/adenta/omarchy-utilities — read AGENTS.md; update XPS and Grace.
+# Source: https://github.com/adenta/omarchy-utilities (read AGENTS.md).
 set -euo pipefail
 
 # Darkman supplies the solar mode at sunrise/sunset. With no argument, sync

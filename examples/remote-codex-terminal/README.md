@@ -13,17 +13,17 @@ clipboard. The wheel scrolls retained output. Drag selection stays highlighted
 until copied or cancelled; Shift+drag retains the terminal's native selection.
 Scrolling moves by text rows, as in the existing Love setup.
 
-## Files and deployment
+## Files and setup
 
 Dependencies: Bash, tmux 3.7 with `get-clipboard request`, Perl and its core
 modules, and Codex terminal OSC 52 clipboard support. No new service or package
-is required on Grace.
+is required on the target account.
 
-- The repository playbook copies `codex.conf`, `codex-paste.pl`, and
-  `codex-startup.bash` into the agent account's `~/.config/tmux/`, preserving
-  the existing stock `tmux.conf`.
-- It manages the following line in the account's active Bash login file. Grace
-  uses `~/.bash_profile`; a `~/.profile` hook would be ignored there.
+- Copy `codex.conf`, `codex-paste.pl`, and `codex-startup.bash` into the agent
+  account's `~/.config/tmux/`, preserving the existing stock `tmux.conf`.
+- Add the following line to the account's active Bash login file (for example,
+  `~/.bash_profile`; a `~/.profile` hook is ignored when `~/.bash_profile`
+  exists).
 
   `[[ -r "$HOME/.config/tmux/codex-startup.bash" ]] && source "$HOME/.config/tmux/codex-startup.bash"`
 
@@ -32,8 +32,8 @@ is required on Grace.
   existing tmux shells continue normally. It preserves the working directory.
   The executable check only recognizes the parent; it does not modify Codex
   Ops files or services. Reassess it if the installed executable path changes.
-- Record the deployed commit in an adjacent local source note. Open a **new**
-  terminal tab to load the settings; existing sessions are left running.
+- Open a **new** terminal tab to load the settings; existing sessions are left
+  running.
 
 ## Clipboard behavior
 
