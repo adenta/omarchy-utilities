@@ -65,6 +65,7 @@ printf '%s\\n' "$1"`);
 printf '%s\\n' "$*" >> "$HOME/arguments-$TEST_ID.log"
 printf '%s %s\\n' "\${COLUMNS-unset}" "\${LINES-unset}" >> "$HOME/dimensions-$TEST_ID.log"
 count=$(wc -l < "$HOME/effects-$TEST_ID.log")
+echo "frame$count"
 # Simulate another monitor replacing the shared branding file.
 mkdir -p "$HOME/.config/omarchy/branding"
 echo other-monitor > "$HOME/.config/omarchy/branding/screensaver.txt"
@@ -80,15 +81,16 @@ sleep 0.04`);
   };
   const readState = () => fs.readFileSync(state, 'utf8');
   function start(command, args = [], overrides = {}) {
-    const child = spawn(command, args, { env: { ...env, ...overrides }, stdio: ['pipe', 'ignore', 'pipe'] });
-    let errors = '';
+    const child = spawn(command, args, { env: { ...env, ...overrides }, stdio: ['pipe', 'pipe', 'pipe'] });
+    let errors = '', output = '';
+    child.stdout.on('data', chunk => output += chunk);
     child.stderr.on('data', chunk => errors += chunk);
     const timer = setTimeout(() => child.kill('SIGTERM'), 12000);
     const done = new Promise((resolve, reject) => {
       child.on('error', reject);
-      child.on('exit', (code, signal) => {
+      child.on('close', (code, signal) => {
         clearTimeout(timer);
-        resolve({ code, signal, errors });
+        resolve({ code, signal, errors, output });
       });
     });
     return { child, done };
@@ -130,9 +132,13 @@ async function main() {
         assert.equal(fs.readFileSync(path.join(f.home, 'dimensions-one.log'), 'utf8'), 'unset unset\n');
       });
   }
-  await test('three completed effects per artwork; immutable input', {}, async f => {
+  await test('three completed effects per artwork; immutable input', { TEST_ROWS: '26' }, async f => {
     const result = await f.render().done;
     assert.equal(result.code, 23, result.errors);
+    const frames = result.output.split(/frame\d+\n/);
+    assert.deepEqual(frames.map((text, i) => text.includes('#') ? i : null).filter(Boolean), [3, 6]);
+    assert.ok(frames[3].includes('\x1b[26;69H\x1b[0;2m#001  \x1b[0;1mB U L B A S A U R'));
+    assert.match(frames[6], /#002 .*I V Y S A U R/);
     assert.deepEqual(f.effects().slice(0, 7).map(p => path.basename(p)),
       [names[0], names[0], names[0], names[1], names[1], names[1], names[2]]);
     assert.equal(f.effects().length, 8);

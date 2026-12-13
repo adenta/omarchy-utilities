@@ -44,6 +44,47 @@ wait_for_terminal_resize
 
 completed=0
 previous_effect=""
+# Draw only after ttfx's last frame: adding lines to its input would move
+# the artwork and make the label a particle target on some effects.
+reveal_caption() {
+  local file=${artwork##*/} number name spaced rows cols height row col i
+  [[ $file =~ ^([0-9]{3})-([a-z0-9_]+)\.txt$ ]] || return
+  number=${BASH_REMATCH[1]}
+  name=${BASH_REMATCH[2]^^}
+  case $name in
+    NIDORAN_F) name='NIDORAN♀' ;;
+    NIDORAN_M) name='NIDORAN♂' ;;
+    FARFETCHD) name="FARFETCH'D" ;;
+    MR_MIME) name='MR. MIME' ;;
+    HO_OH) name='HO-OH' ;;
+  esac
+  read -r rows cols < <(stty size 2>/dev/null) || return
+  height=$(awk 'END {print NR}' "$artwork") || return
+  # Leave the last column unused to avoid wrapping. On short displays
+  # reduce the gap first, then show the answer on a clean frame instead.
+  row=$(( (rows + height + 1) / 2 + 2 ))
+  (( row > rows )) && row=$rows
+  spaced=${name:0:1}
+  for ((i=1; i<${#name}; i++)); do spaced+=" ${name:i:1}"; done
+  (( ${#spaced} + 6 < cols )) || spaced=$name
+  (( rows > 0 && ${#spaced} + 6 < cols )) || return
+  col=$(( (cols - 6 - ${#spaced}) / 2 + 1 ))
+  printf '\0337'
+  if (( rows - height < 2 )); then
+    printf '\033[2J'
+    row=$(( (rows + 1) / 2 ))
+  fi
+  printf '\033[%d;%dH\033[0;2m#%s  \033[0;1m' "$row" "$col" "$number"
+  for ((i=0; i<${#spaced}; i++)); do
+    printf '%s' "${spaced:i:1}"
+    if read -r -n1 -t 0.025; then exit_screensaver; fi
+  done
+  printf '\033[0m\0338'
+  for i in 1 2; do
+    if read -r -n1 -t 1 || ! screensaver_in_focus; then exit_screensaver; fi
+  done
+}
+
 # Audited against ttfx 0.3.2 with Pokémon artwork. These 26 effects start
 # without the recognizable picture; some use particles rather than darkness.
 entrance_effects=(
@@ -75,7 +116,7 @@ while true; do
   effect_pid=$!
 
   while kill -0 "$effect_pid" 2>/dev/null; do
-    if read -r -n1 -t 1 || ! screensaver_in_focus; then
+    if read -r -n1 -t 0.2 || ! screensaver_in_focus; then
       exit_screensaver
     fi
   done
@@ -88,6 +129,7 @@ while true; do
 
   ((completed += 1))
   if (( completed == 3 )); then
+    reveal_caption
     artwork=$("$HOME/.local/bin/omarchy-pokemon-select" --path) || exit_screensaver 1
     completed=0
   fi
