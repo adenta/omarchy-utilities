@@ -63,9 +63,13 @@ show the review icon on some machines and not others.
   forwards select-all.
 - Add `o.launch_on_start("chatgpt")` to local autostart if desired rather than
   copying an entire autostart file between machines.
-- Enable Darkman's existing user service. Keep its local latitude/longitude and
-  portal preferences in `~/.config/darkman/config.yaml`. The hooks select
-  Catppuccin Latte by day, Tokyo Night at night, and matching orb backgrounds.
+- Enable Darkman's user service under `graphical-session.target` (with the
+  provided drop-in, e.g. `systemctl --user add-wants graphical-session.target darkman.service`,
+  and remove any `default.target.wants/darkman.service` symlink) so it starts
+  after Hyprland exports `HYPRLAND_INSTANCE_SIGNATURE` and `WAYLAND_DISPLAY`.
+  Keep its local latitude/longitude and portal preferences in
+  `~/.config/darkman/config.yaml`. The hooks select Catppuccin Latte by day,
+  Tokyo Night at night, and matching orb backgrounds.
 
 Before Omarchy's interactive shell setup in `.bashrc`, add:
 

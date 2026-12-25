@@ -6,24 +6,82 @@ set -euo pipefail
 # to its current mode after login or when this script is run manually.
 mode=${1:-$(darkman get)}
 case "$mode" in
-  dark) action=enable; temperature=4000 ;;
-  light) action=disable; temperature=6500 ;;
+  dark) temperature=4000 ;;
+  light) temperature=6500 ;;
   *) echo "Unexpected darkman mode: $mode" >&2; exit 1 ;;
 esac
 
 export OMARCHY_PATH=${OMARCHY_PATH:-/usr/share/omarchy}
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
 
-# The shell can still be starting when darkman or the post-boot hook runs.
-# Use explicit enable/disable so repeated calls do not toggle the result.
+resolve_hypr_env() {
+  if [[ -z ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
+    local sig=""
+    sig=$(ls -1dt "$XDG_RUNTIME_DIR"/hypr/*/ 2>/dev/null | head -n1 | xargs -r basename || true)
+    if [[ -n $sig ]]; then
+      export HYPRLAND_INSTANCE_SIGNATURE="$sig"
+    fi
+  fi
+  if [[ -z ${WAYLAND_DISPLAY:-} ]]; then
+    local sock=""
+    sock=$(ls -1 "$XDG_RUNTIME_DIR"/wayland-* 2>/dev/null | grep -v '\.lock$' | head -n1 | xargs -r basename || true)
+    if [[ -n $sock ]]; then
+      export WAYLAND_DISPLAY="$sock"
+    fi
+  fi
+}
+
+current_temp() {
+  local output
+  output=$(hyprctl hyprsunset temperature 2>/dev/null) || return 1
+  [[ $output =~ [0-9]+ ]] && printf '%s\n' "${BASH_REMATCH[0]}"
+}
+
+refresh_shell() {
+  omarchy-shell -q nightlight refresh >/dev/null 2>&1 || true
+}
+
+resolve_hypr_env
+
+if [[ $mode == "light" ]] && ! omarchy-runs-hyprsunset; then
+  refresh_shell
+  exit 0
+fi
+
+starting=false
+if [[ $mode == "dark" ]] && ! omarchy-runs-hyprsunset; then
+  starting=true
+  if command -v omarchy-launch-app >/dev/null 2>&1; then
+    setsid omarchy-launch-app -- hyprsunset >/dev/null 2>&1 </dev/null &
+  elif command -v uwsm-app >/dev/null 2>&1; then
+    setsid uwsm-app -- hyprsunset >/dev/null 2>&1 </dev/null &
+  else
+    setsid hyprsunset >/dev/null 2>&1 </dev/null &
+  fi
+fi
+
 for ((attempt = 0; attempt < 20; attempt++)); do
-  if omarchy-shell nightlight "$action" >/dev/null 2>&1; then
-    sleep 0.3
-    if [[ $(hyprctl hyprsunset temperature 2>/dev/null) == "$temperature" ]]; then
+  resolve_hypr_env
+  if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
+    hyprctl hyprsunset temperature "$temperature" >/dev/null 2>&1 || true
+    if [[ $mode == "light" ]]; then
+      hyprctl hyprsunset identity >/dev/null 2>&1 || true
+    fi
+
+    if [[ $(current_temp || true) == "$temperature" ]]; then
+      if [[ $starting == "true" ]]; then
+        sleep 0.3
+        if [[ $(current_temp || true) != "$temperature" ]]; then
+          continue
+        fi
+      fi
+      refresh_shell
       exit 0
     fi
   fi
-  sleep 1
+  sleep 0.25
 done
 
-echo "Could not apply $mode night-light setting ($temperature K)" >&2
+last_err=$(hyprctl hyprsunset temperature 2>&1 || true)
+echo "Could not apply $mode night-light setting ($temperature K; HIS=${HYPRLAND_INSTANCE_SIGNATURE:-unset}, hyprctl=${last_err:-none})" >&2
 exit 1
